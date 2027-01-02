@@ -41,8 +41,8 @@
 - **模型目录保留上游原始字段与本地快照**：内置/福利/agent-center 三路发现的完整记录挂在
   `upstream` 上（`model_desc`、`model_category`、`credit`、`time_slots`、`intervals` 等），
   经合并与参数回填不丢失；内置来源同时过滤 `display_enabled === false`。每轮成功发现后把
-  目录原子写入 `$DSH_HOME/.codearts-models.json`（0600），有已存账号时启动先用上次快照
-  垫底，首轮发现成功即覆盖。
+  目录原子写入 `$DSH_HOME/.codearts-models.json`（0600），快照绑定当前账号集合与凭据代际、
+  24 小时内有效；有已存账号时启动先用上次快照垫底，首轮发现成功即覆盖。
 - **同步 CodeArts CLI 26.12.8.5 与 glm-5.4**：风控头版本同步；参数表新增
   `glm-5.4`（1,048,576 上下文、65,536 输出、支持图片），显示名映射与 README 模型卡
   链接同步（2026-12-27）。
@@ -52,6 +52,10 @@
 
 ### 修复
 
+- **图片单边预算**：请求图片除 4MP 总像素外增加 3840px 单边预算，超宽/超高截图不再撞上游
+  4096px 限制；历史图片在下次请求时自动重新投影。
+- **思考档位发现**：`thinking-variants` 瞬时失败时保留上一轮已知档位，不把 `high/max`
+  误判成不支持；失败后按 60 秒起指数退避、5 分钟封顶快速重拉。
 - **对齐参考项目 opencode-codearts v1.3.5（CLI 26.12.8.5）**：风控追踪头版本升级到
   `x-ot-client-version` / `plugin-version: 26.12.8.5`；新增 `ModelArts.81101/81114` 模型级
   TPM/RPM 限流识别，最终错误归一化为可重试的 429 `codearts_upstream_rate_limit`（带

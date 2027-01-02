@@ -375,7 +375,7 @@ export async function apply(ctx: Context, rawConfig: Config): Promise<void> {
   // 首轮发现成功就会覆盖它。
   try {
     if ((await store.list()).length > 0) {
-      const snapshot = loadModelsSnapshot()
+      const snapshot = loadModelsSnapshot(await store.modelSnapshotScope())
       if (snapshot !== null) {
         catalog.set(snapshot.models)
         setDiscoveredBenefitModels(snapshot.models.filter(model => model.benefit === true).map(model => model.id))
@@ -947,7 +947,7 @@ export async function apply(ctx: Context, rawConfig: Config): Promise<void> {
       // 卡片上的手动刷新同样要通知宿主（issue #28）：模型选择器不会自己重拉。
       announceCatalog()
       const models = catalog.current()
-      if (outcome?.anySucceeded === true && models.length > 0) persistModelsSnapshot(models)
+      if (outcome?.anySucceeded === true && models.length > 0) persistModelsSnapshot(models, await store.modelSnapshotScope())
       return {
         models: models.length,
         benefit: models.filter(model => isBenefitModel(model.id)).length,
@@ -1048,14 +1048,18 @@ export async function apply(ctx: Context, rawConfig: Config): Promise<void> {
   /** 启动引导的总预算：发现另有 10s 自己的预算，这里防的是 shim 启动 / probe 卡住。 */
   const STARTUP_WAIT_MS = 15_000
   const abort = new AbortController()
+  let thinkingUnavailable = false
   const discover = async (signal: AbortSignal = abort.signal): Promise<void> => {
     if (stopped) return
     try {
       const outcome = await refreshCatalog(store, catalog, signal, current().contextWindowOverrides)
       if (outcome === undefined || stopped) return
+      thinkingUnavailable = outcome.accounts.some(account =>
+        account.ok && account.errors.some(error => error.source === 'thinking'),
+      )
       // 目录真的变了才广播（issue #28）：失败的一轮保留旧目录、签名不变，不打扰前端。
       announceCatalog()
-      if (outcome.anySucceeded && catalog.current().length > 0) persistModelsSnapshot(catalog.current())
+      if (outcome.anySucceeded && catalog.current().length > 0) persistModelsSnapshot(catalog.current(), await store.modelSnapshotScope())
       if (outcome.anySucceeded) {
         const free = outcome.models.filter(model => model.benefit === true).length
         ctx.logger.debug(
@@ -1073,16 +1077,16 @@ export async function apply(ctx: Context, rawConfig: Config): Promise<void> {
   }
 
   let discoveryTimer: ReturnType<typeof setTimeout> | undefined
-  /** 连续多少轮目录是空的（用来算退避）；一旦有货就归零。 */
-  let emptyStreak = 0
-  /** 下一轮发现该隔多久：目录为空时退避（60s → 5min 封顶），有货后回到每小时。 */
+  /** 连续多少轮需要快速重试（空目录或思考档位拉取失败）。 */
+  let retryStreak = 0
+  /** 下一轮发现该隔多久：缺目录/档位时退避（60s → 5min 封顶），完整后回到每小时。 */
   const nextDiscoveryDelay = (): number => {
-    if (catalog.current().length === 0) {
-      const delay = Math.min(CATALOG_EMPTY_RETRY_MS * 2 ** emptyStreak, CATALOG_EMPTY_RETRY_MAX_MS)
-      emptyStreak += 1
+    if (catalog.current().length === 0 || thinkingUnavailable) {
+      const delay = Math.min(CATALOG_EMPTY_RETRY_MS * 2 ** retryStreak, CATALOG_EMPTY_RETRY_MAX_MS)
+      retryStreak += 1
       return delay
     }
-    emptyStreak = 0
+    retryStreak = 0
     return CATALOG_REFRESH_MS
   }
   const scheduleDiscovery = (delay: number): void => {

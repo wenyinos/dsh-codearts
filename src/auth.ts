@@ -1007,6 +1007,24 @@ export class CodeArtsAccountStore {
     return stored
   }
 
+  /** 模型快照作用域：手工 token 与 AK/SK 都绑定凭据代际，换账号后不得复用旧目录。 */
+  async modelSnapshotScope(): Promise<string[]> {
+    await this.loaded()
+    const doc = this._doc as CodeArtsAccountDocument
+    const ids = await this.ids()
+    return ids.flatMap(id => {
+      if (id === AKSK_ACCOUNT_ID) {
+        const aksk = doc.aksk
+        if (aksk === undefined) return []
+        return [`${id}:${createHash('sha256').update(aksk.accessKeyId).digest('hex')}`]
+      }
+      const cred = doc.accounts[id]
+      if (cred === undefined) return []
+      if (id !== MANUAL_ACCOUNT_ID) return [id]
+      return [`${id}:${createHash('sha256').update(cred.token).digest('hex')}`]
+    })
+  }
+
   async credential(id: string): Promise<CodeArtsCredential | undefined> {
     await this.loaded()
     const doc = this._doc as CodeArtsAccountDocument

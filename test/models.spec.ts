@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   backfillParams,
   benefitBlockedModels,
+  carryKnownThinking,
   carryKnownWindows,
   catalogSignature,
   clearBenefitBlocked,
@@ -185,6 +186,22 @@ describe('carryKnownWindows', () => {
     const carried = carryKnownWindows(previous, [model('Custom-1M', { contextWindow: 32_768 })])
     expect(carried[0]?.contextWindow).toBe(32_768)
     expect(carried[0]?.contextWindowKnown).toBeUndefined()
+  })
+})
+
+describe('carryKnownThinking', () => {
+  it('keeps known strengths without replacing a fresh upstream value', () => {
+    const previous = [model('GLM-5.2', { thinking: { strengths: ['high', 'max'], default: 'high' } })]
+    const missing = carryKnownThinking(previous, [model('glm-5.2')])
+    expect(missing[0]?.thinking).toEqual({ strengths: ['high', 'max'], default: 'high' })
+
+    const fresh = carryKnownThinking(previous, [model('GLM-5.2', { thinking: { strengths: ['low'] } })])
+    expect(fresh[0]?.thinking?.strengths).toEqual(['low'])
+  })
+
+  it('does not resurrect models or invent thinking for unknown models', () => {
+    const previous = [model('retired', { thinking: { strengths: ['high'] } })]
+    expect(carryKnownThinking(previous, [model('GLM-5.2')])).toEqual([model('GLM-5.2')])
   })
 })
 
@@ -1031,6 +1048,7 @@ describe('refreshCatalog 的显示名', () => {
     expect(outcome?.anySucceeded).toBe(true)
     const glm = catalog.current().find(m => m.id === 'GLM-5.2')
     expect(glm?.contextWindow).toBe(202_752)
+    expect(glm?.thinking).toEqual({ strengths: ['high', 'max'], default: 'high' })
     expect(glm?.contextWindowKnown).toBe(true)
   })
 })

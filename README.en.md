@@ -41,7 +41,12 @@ Brings Huawei Cloud CodeArts into DeepSeek Harness (DSH), so the models CodeArts
   empty selection means “offer everything”.
 - **Model discovery**: the plugin fetches the account’s real model list on startup and
   hourly (built-in, limited-time benefit and agent-center sources merged) and falls back to
-  the built-in seed list when that fails.
+  the built-in seed list when that fails. Successful catalogues are saved as a 24-hour
+  snapshot scoped to the current account set; changing accounts or tokens never reuses an
+  old list.
+- **Image input**: vision-capable models accept pasted or dropped images; request images
+  are limited by the 4MP total-pixel budget and a 3840px per-side budget, so very wide or
+  tall screenshots are projected proportionally instead of hitting the upstream 4096px limit.
 - **Local usage**: the card and `dsh-codearts usage` show today’s and lifetime request and
   token counts (per model, per account), plus each account’s **session-slot occupancy** —
   which is exactly why a turn had to wait. CodeArts exposes no quota API, so these are the
