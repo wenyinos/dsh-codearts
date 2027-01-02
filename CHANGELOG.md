@@ -46,6 +46,9 @@
 - **同步 CodeArts CLI 26.12.8.5 与 glm-5.4**：风控头版本同步；参数表新增
   `glm-5.4`（1,048,576 上下文、65,536 输出、支持图片），显示名映射与 README 模型卡
   链接同步（2026-12-27）。
+- **同步 opencode-codearts v1.3.8 的 11 模型目录**：参数表新增
+  `deepseek-v4.1-flash-1214`（1,048,576 上下文、65,536 输出、支持图片，`model_mode: ultimate`），
+  补齐显示名映射；模型仍以动态发现结果为准，静态表只补充缺失的上下文/输出参数。
 
 ### 修复
 
@@ -61,7 +64,8 @@
 
 - 新增 `anthropic-transform`、`vision-routing`、`normalize`、`anthropic-shim`、
   `pi-ai-anthropic-contract`、`aksk`、`transport-security`、`http` 测试；补响应兜底、
-  风控头、原始模型字段与 SM4 开关的覆盖；全量测试通过。
+  风控头、原始模型字段与 SM4 开关的覆盖；补充 `ModelArts.81001`（Prompt length exceeds）
+  200 SSE 业务错误按上下文超窗处理的回归；全量测试通过。
 
 ## [1.4.26] - 2026-12-23
 

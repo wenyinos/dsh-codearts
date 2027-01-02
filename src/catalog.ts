@@ -113,6 +113,7 @@ export const FALLBACK_CODEARTS_MODELS: readonly CodeArtsModelInfo[] = [
   // 但 issue #4 的报告者实测带图可用，按实测为准标 true。
   { id: 'deepseek-v4.1-flash', name: 'DeepSeek-V4.1-Flash', contextWindow: 131_072, maxTokens: 65_536, supportsImages: false },
   { id: 'deepseek-v4.1-flash-1017', name: 'DeepSeek-V4.1-Flash-1017', contextWindow: 1_048_576, maxTokens: 65_536, supportsImages: true },
+  { id: 'deepseek-v4.1-flash-1214', name: 'DeepSeek-V4.1-Flash-1214', contextWindow: 1_048_576, maxTokens: 65_536, supportsImages: true },
   { id: 'glm-5.3-flash', name: 'GLM-5.3-Flash (福利)', contextWindow: 128_000, maxTokens: 8_000, supportsImages: true },
   { id: 'glm-5.4', name: 'GLM-5.4', contextWindow: 1_048_576, maxTokens: 65_536, supportsImages: true },
 ]

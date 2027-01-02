@@ -116,6 +116,11 @@ const STATIC_MODEL_MAP: Record<string, string> = {
   'glm-5.4': 'GLM-5.4',
 }
 
+/** 仅用于请求头展示的模型名；不参与模型 id 归一化，避免改变上游请求 id。 */
+const DISPLAY_MODEL_NAMES: Record<string, string> = {
+  'deepseek-v4.1-flash-1214': 'DeepSeek-V4.1-Flash-1214',
+}
+
 export function canonicalModel(id: string): string {
   const mapped = STATIC_MODEL_MAP[id.toLowerCase()]
   return mapped ?? id
@@ -159,7 +164,7 @@ function localIpv4(): string {
 }
 
 function modelDisplayName(id: string): string {
-  return STATIC_MODEL_MAP[id.toLowerCase()] ?? id
+  return DISPLAY_MODEL_NAMES[id.toLowerCase()] ?? STATIC_MODEL_MAP[id.toLowerCase()] ?? id
 }
 
 function encodeModelName(name: string): string {

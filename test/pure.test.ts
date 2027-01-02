@@ -460,6 +460,10 @@ describe('context window learning guard (issue #18)', () => {
     expect(isContextOverflowText(
       'data: {"error_code":"InferHub.001001005.400","error_msg":"The request param is invalid, Please check it"}',
     )).toBe(false)
+    // 2027-01-02 CodeArts 新版 200 SSE 业务错误形态：ModelArts.81001 + Prompt length exceeds。
+    expect(isContextOverflowText(
+      'data: {"text":"[DONE]","error_code":"ModelArts.81001","error_msg":"Prompt length exceeds: the prompt length 1055978 must less than the maximum input length 1044480"}',
+    )).toBe(true)
     expect(isContextOverflowText('')).toBe(false)
   })
 
